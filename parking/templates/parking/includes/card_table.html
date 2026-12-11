@@ -1,0 +1,54 @@
+{% if page.object_list %}
+<table class="sp-table">
+  <thead>
+    <tr>
+      <th style="width:36px;"><input type="checkbox" class="form-check-input" id="cardCheckAll"></th>
+      <th>车牌号</th>
+      <th>车主</th>
+      <th>生效日期</th>
+      <th>到期日期</th>
+      <th>金额(元)</th>
+      <th>状态</th>
+      <th>到期提醒</th>
+      <th style="width:120px;">操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for card in page.object_list %}
+    <tr>
+      <td><input type="checkbox" class="form-check-input js-card-check" value="{{ card.id }}"></td>
+      <td><span class="plate">{{ card.vehicle.plate_no }}</span></td>
+      <td>{{ card.vehicle.owner_name }}</td>
+      <td>{{ card.start_date|date:"Y-m-d" }}</td>
+      <td>{{ card.end_date|date:"Y-m-d" }}</td>
+      <td>{{ card.amount }}</td>
+      <td>
+        {% if card.status == '有效' %}<span class="sp-tag tag-ok">有效</span>
+        {% elif card.status == '停用' %}<span class="sp-tag tag-free">停用</span>
+        {% else %}<span class="sp-tag tag-void">作废</span>{% endif %}
+      </td>
+      <td>
+        {% if card.status == '有效' and card.days_left < 0 %}
+          <span class="sp-tag tag-anomaly">已过期 {{ card.days_left|cut:"-" }} 天</span>
+        {% elif card.status == '有效' and card.is_expiring %}
+          <span class="sp-tag tag-warn">{{ card.days_left }} 天后到期</span>
+        {% elif card.status == '有效' %}
+          <span class="text-muted small">剩余 {{ card.days_left }} 天</span>
+        {% else %}
+          <span class="text-muted small">—</span>
+        {% endif %}
+      </td>
+      <td>
+        <button class="sp-btn sp-btn-ghost sp-btn-sm js-card-edit" data-id="{{ card.id }}">编辑</button>
+        <button class="sp-btn sp-btn-danger sp-btn-sm js-card-del" data-id="{{ card.id }}" data-plate="{{ card.vehicle.plate_no }}">删除</button>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="sp-empty">
+  <span class="icon">▤</span>
+  暂无月卡记录，可新增或通过 Excel 批量导入
+</div>
+{% endif %}

@@ -1,0 +1,68 @@
+{% extends "parking/base.html" %}
+
+{% block title %}操作日志 · 智慧停车管理系统{% endblock %}
+{% block page_title %}操作日志{% endblock %}
+{% block page_desc %}记录补录、改价、作废、导入、规则修改等关键操作{% endblock %}
+
+{% block content %}
+<div class="sp-card">
+  <div class="card-head">
+    <form class="sp-filter" method="get" action="{% url 'log_list' %}">
+      <div class="field">
+        <label>关键字</label>
+        <input type="text" name="q" value="{{ params.q }}" placeholder="对象 / 明细 / 操作人" style="width:190px;">
+      </div>
+      <div class="field">
+        <label>动作</label>
+        <select name="action">
+          <option value="">全部动作</option>
+          {% for item in actions %}
+            <option value="{{ item }}" {% if params.action == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>起始日</label>
+        <input type="date" name="start" value="{{ params.start }}">
+      </div>
+      <div class="field">
+        <label>截止日</label>
+        <input type="date" name="end" value="{{ params.end }}">
+      </div>
+      <button class="sp-btn sp-btn-primary" type="submit">筛选</button>
+      <a class="sp-btn sp-btn-ghost" href="{% url 'log_list' %}">重置</a>
+    </form>
+    <span class="ms-auto small text-muted">共 {{ total }} 条</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="sp-table">
+      <thead>
+        <tr>
+          <th style="width:70px;">编号</th>
+          <th style="width:110px;">操作人</th>
+          <th style="width:120px;">动作</th>
+          <th style="width:150px;">对象</th>
+          <th>明细</th>
+          <th style="width:160px;">时间</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page.object_list %}
+        <tr>
+          <td class="text-muted">#{{ log.id }}</td>
+          <td>{{ log.user.username|default:"系统" }}</td>
+          <td><span class="sp-tag tag-in">{{ log.action }}</span></td>
+          <td>{{ log.target|default:"—" }}</td>
+          <td class="small text-muted">{{ log.detail|default:"—" }}</td>
+          <td class="small text-muted">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="sp-empty"><span class="icon">▤</span>暂无日志</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "parking/includes/pagination.html" %}
+</div>
+{% endblock %}

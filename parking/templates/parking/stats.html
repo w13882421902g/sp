@@ -1,0 +1,85 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}数据看板 · 智慧停车管理系统{% endblock %}
+{% block page_title %}数据看板{% endblock %}
+{% block page_desc %}{{ nav_lot.name|default:"车场" }}实时运营数据，来源于数据库聚合查询{% endblock %}
+
+{% block toolbar %}
+<a class="sp-btn sp-btn-ghost" href="{% url 'stats_board' %}">刷新</a>
+{% endblock %}
+
+{% block content %}
+<div class="sp-metrics mb-3">
+  <div class="sp-metric">
+    <div class="label">今日入场</div>
+    <div class="value" id="mEntry">—</div>
+    <div class="hint">辆次</div>
+  </div>
+  <div class="sp-metric info">
+    <div class="label">今日出场</div>
+    <div class="value" id="mExit">—</div>
+    <div class="hint">辆次</div>
+  </div>
+  <div class="sp-metric">
+    <div class="label">在场车辆 / 总车位</div>
+    <div class="value" id="mInPark">—</div>
+    <div class="hint" id="mFree">—</div>
+  </div>
+  <div class="sp-metric accent">
+    <div class="label">车位占用率</div>
+    <div class="value" id="mOccupancy">—</div>
+    <div class="hint">在场车辆占比</div>
+  </div>
+  <div class="sp-metric">
+    <div class="label">今日收入</div>
+    <div class="value" id="mRevenue">—</div>
+    <div class="hint">元（已结算记录）</div>
+  </div>
+  <div class="sp-metric danger">
+    <div class="label">待处理异常</div>
+    <div class="value" id="mAnomaly">—</div>
+    <div class="hint"><a href="{% url 'anomaly_list' %}" class="text-muted">前往处理 →</a></div>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <div class="sp-card">
+    <div class="card-head">
+      <h5>近 7 日收入趋势</h5>
+      <span class="ms-auto small text-muted">点击数据点查看当日流水</span>
+    </div>
+    <div class="card-body">
+      <div id="trendChart" class="chart-box tall"></div>
+    </div>
+  </div>
+  <div class="sp-card">
+    <div class="card-head"><h5>车型分布</h5></div>
+    <div class="card-body">
+      <div id="typeChart" class="chart-box tall"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sp-card mt-3">
+  <div class="card-head"><h5>24 小时进场分布（今日）</h5></div>
+  <div class="card-body">
+    <div id="hourChart" class="chart-box"></div>
+  </div>
+</div>
+
+<div class="sp-card mt-3" id="dayDetailCard">
+  <div class="card-head">
+    <h5>当日流水明细</h5>
+    <span class="ms-auto small text-muted" id="dayDetailSummary">点击上方折线图中的某一天查看明细</span>
+  </div>
+  <div class="card-body" id="dayDetailBody">
+    <div class="sp-empty"><span class="icon">◷</span>暂无选择</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/echarts.min.js' %}"></script>
+<script src="{% static 'js/stats.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}车位图 · 智慧停车管理系统{% endblock %}
+{% block page_title %}车位管理{% endblock %}
+{% block page_desc %}车位占用状态可视化；入场自动分配空闲车位，出场自动释放{% endblock %}
+
+{% block toolbar %}
+{% if current_role == 'admin' %}
+<button class="sp-btn sp-btn-ghost" data-bs-toggle="modal" data-bs-target="#lotModal">车场设置</button>
+<button class="sp-btn sp-btn-primary" data-bs-toggle="modal" data-bs-target="#generateModal">批量生成车位</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="sp-card mb-3">
+  <div class="card-body">
+    <div class="stat-strip">
+      <div class="item"><div class="k">车场</div><div class="v">{{ lot.name }}</div></div>
+      <div class="item"><div class="k">总车位</div><div class="v">{{ stats.total }}{% if stats.total != stats.planned %}<span class="text-muted" style="font-size:12px;font-weight:400;">（规划 {{ stats.planned }}）</span>{% endif %}</div></div>
+      <div class="item"><div class="k">空闲</div><div class="v" style="color:#0f766e;">{{ stats.free }}</div></div>
+      <div class="item"><div class="k">占用</div><div class="v" style="color:#b91c1c;">{{ stats.occupied }}</div></div>
+      <div class="item"><div class="k">维修</div><div class="v" style="color:#a16207;">{{ stats.repair }}</div></div>
+      <div class="item"><div class="k">在场车辆（未分配车位 {{ stats.unassigned }}）</div><div class="v">{{ stats.in_park }}</div></div>
+      <div class="item ms-auto">
+        <div class="legend">
+          <span><i style="background:#d7efe9;"></i>空闲</span>
+          <span><i style="background:#fecdd3;"></i>占用</span>
+          <span><i style="background:#fde68a;"></i>维修</span>
+        </div>
+      </div>
+    </div>
+    <div class="text-muted small mt-2">地址：{{ lot.address|default:"未填写" }}　值班电话：{{ lot.phone|default:"未填写" }}</div>
+  </div>
+</div>
+
+{% if zones %}
+  {% for zone, items in zones.items %}
+  <div class="sp-card mb-3">
+    <div class="card-head"><h5>{{ zone }} 区</h5><span class="ms-auto small text-muted">{{ items|length }} 个车位</span></div>
+    <div class="card-body">
+      <div class="space-grid">
+        {% for space in items %}
+        <div class="space-cell {% if space.status == '占用' %}occupied{% elif space.status == '维修' %}repair{% endif %}"
+             {% if current_role == 'admin' %}data-id="{{ space.id }}" data-zone="{{ space.zone }}" data-code="{{ space.code }}" data-status="{{ space.status }}" style="cursor:pointer;"{% endif %}>
+          <div class="code">{{ space.code }}</div>
+          <div class="state">{{ space.status }}</div>
+          {% if space.plate_no %}<div class="plate">{{ space.plate_no }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="sp-card">
+  <div class="sp-empty">
+    <span class="icon">▦</span>
+    还没有车位数据{% if current_role == 'admin' %}，点击右上角“批量生成车位”创建{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- 车位编辑 -->
+<div class="modal fade sp-modal" id="spaceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:430px;">
+    <div class="modal-content">
+      <form class="sp-form" id="spaceForm">
+        <div class="modal-header">
+          <h5 class="modal-title" id="spaceModalTitle">编辑车位</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id" id="spaceId">
+          <input type="hidden" name="lot" value="{{ lot.id }}">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">区域</label>
+              <input type="text" class="form-control" name="zone" maxlength="8" required>
+              <div class="error-text" data-error-for="zone"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">车位编号</label>
+              <input type="text" class="form-control" name="code" maxlength="8" required>
+              <div class="error-text" data-error-for="code"></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">状态</label>
+              <select class="form-select" name="status">
+                <option value="空闲">空闲</option>
+                <option value="占用">占用</option>
+                <option value="维修">维修</option>
+              </select>
+              <div class="error-text" data-error-for="status"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="sp-btn sp-btn-danger me-auto" id="spaceDelete">删除车位</button>
+          <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="sp-btn sp-btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 批量生成 -->
+<div class="modal fade sp-modal" id="generateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content">
+      <form class="sp-form" id="generateForm">
+        <div class="modal-header">
+          <h5 class="modal-title">批量生成车位</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">区域编号</label>
+              <input type="text" class="form-control" name="zone" value="A" maxlength="8">
+            </div>
+            <div class="col-6">
+              <label class="form-label">生成数量</label>
+              <input type="number" class="form-control" name="count" value="20" min="1" max="200">
+            </div>
+          </div>
+          <div class="form-text mt-2" style="font-size:12px;">编号从 01 开始顺序生成，已存在的编号会自动跳过。</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="sp-btn sp-btn-primary">生成</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 车场设置 -->
+<div class="modal fade sp-modal" id="lotModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form class="sp-form" id="lotForm">
+        <div class="modal-header">
+          <h5 class="modal-title">车场设置</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">车场名称</label>
+              <input type="text" class="form-control" name="name" value="{{ lot.name }}" required>
+              <div class="error-text" data-error-for="name"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">总车位</label>
+              <input type="number" class="form-control" name="total_spaces" value="{{ lot.total_spaces }}" min="1" required>
+              <div class="error-text" data-error-for="total_spaces"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">值班电话</label>
+              <input type="text" class="form-control" name="phone" value="{{ lot.phone }}">
+              <div class="error-text" data-error-for="phone"></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">地址</label>
+              <input type="text" class="form-control" name="address" value="{{ lot.address }}">
+              <div class="error-text" data-error-for="address"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="sp-btn sp-btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/space.js' %}"></script>
+{% endblock %}

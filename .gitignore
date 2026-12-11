@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Django
+*.log
+logs/
+media/
+staticfiles/
+
+# 车牌识别权重（体积大，按 README 第 7 节单独准备）
+weights/
+
+# 本机配置
+.env
+local_settings.py
+
+# 编辑器
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,59 @@
+{% if rows %}
+<table class="sp-table">
+  <thead>
+    <tr>
+      <th style="width:60px;">编号</th>
+      <th>车牌号</th>
+      <th>车主</th>
+      <th>手机号</th>
+      <th>车型</th>
+      <th>月卡</th>
+      <th>车辆照片</th>
+      <th>状态</th>
+      <th style="width:130px;">操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="text-muted">#{{ row.vehicle.id }}</td>
+      <td><span class="plate">{{ row.vehicle.plate_no }}</span></td>
+      <td>{{ row.vehicle.owner_name }}</td>
+      <td>{{ row.vehicle.phone|default:"—" }}</td>
+      <td>{{ row.vehicle.vehicle_type }}</td>
+      <td>
+        {% if row.valid_card %}
+          <span class="sp-tag tag-monthly">有效至 {{ row.valid_card.end_date|date:"Y-m-d" }}</span>
+        {% else %}
+          <span class="text-muted small">无</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if row.vehicle.photo %}
+          <img src="{{ row.vehicle.photo.url }}" alt="车辆照片" style="width:56px;height:38px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0;">
+        {% else %}
+          <span class="text-muted small">未上传</span>
+        {% endif %}
+      </td>
+      <td>
+        {% if row.vehicle.status == '正常' %}
+          <span class="sp-tag tag-ok">正常</span>
+        {% else %}
+          <span class="sp-tag tag-anomaly">停用</span>
+        {% endif %}
+      </td>
+      <td>
+        <button class="sp-btn sp-btn-ghost sp-btn-sm js-edit" data-id="{{ row.vehicle.id }}">编辑</button>
+        <button class="sp-btn sp-btn-danger sp-btn-sm js-del" data-id="{{ row.vehicle.id }}" data-plate="{{ row.vehicle.plate_no }}">删除</button>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="sp-empty">
+  <span class="icon">▤</span>
+  没有匹配的车辆{% if keyword %}，关键字“{{ keyword }}”无结果{% else %}，点击右上角“新增车辆”开始录入{% endif %}
+</div>
+{% endif %}
+{% if total %}<div class="d-none" id="vehicleTotal">{{ total }}</div>{% endif %}

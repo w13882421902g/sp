@@ -1,0 +1,80 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}异常台账 · 智慧停车管理系统{% endblock %}
+{% block page_title %}异常台账{% endblock %}
+{% block page_desc %}无入场记录、重复入场、超时未出场、识别低置信、车位已满等异常的统一处理入口{% endblock %}
+
+{% block toolbar %}
+{% if current_role == 'admin' %}
+<button class="sp-btn sp-btn-ghost" id="btnScan">扫描超时未出场</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="sp-card">
+  <div class="card-head">
+    <form class="sp-filter" method="get" action="{% url 'anomaly_list' %}">
+      <div class="field">
+        <label>关键字</label>
+        <input type="text" name="q" value="{{ params.q }}" placeholder="车牌 / 说明" style="width:170px;">
+      </div>
+      <div class="field">
+        <label>异常类型</label>
+        <select name="type">
+          <option value="">全部类型</option>
+          {% for value, label in types %}
+            <option value="{{ value }}" {% if params.type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>处理状态</label>
+        <select name="status">
+          <option value="">全部</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}" {% if params.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="sp-btn sp-btn-primary" type="submit">筛选</button>
+      <a class="sp-btn sp-btn-ghost" href="{% url 'anomaly_list' %}">重置</a>
+    </form>
+    <span class="ms-auto small {% if pending_count %}text-danger{% else %}text-muted{% endif %}">
+      待处理 {{ pending_count }} 条
+    </span>
+  </div>
+
+  <div class="table-responsive">
+    <div id="anomalyTable">
+      {% include "parking/includes/anomaly_table.html" %}
+    </div>
+  </div>
+  {% include "parking/includes/pagination.html" %}
+</div>
+
+<!-- 处理弹窗 -->
+<div class="modal fade sp-modal" id="handleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">标记异常已处理</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 small text-muted" id="handleSummary"></div>
+        <label class="form-label small">处理备注</label>
+        <textarea class="form-control" id="handleNote" rows="3" placeholder="如：已人工核对监控，车辆已放行"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="sp-btn sp-btn-primary" id="handleSubmit">确认处理</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/anomaly.js' %}"></script>
+{% endblock %}

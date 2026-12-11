@@ -1,0 +1,137 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}{% if mode == 'in' %}车辆入场{% else %}车辆出场{% endif %} · 智慧停车管理系统{% endblock %}
+{% block page_title %}{% if mode == 'in' %}车辆入场抓拍{% else %}车辆出场结算{% endif %}{% endblock %}
+{% block page_desc %}{% if mode == 'in' %}摄像头抓拍车头照片，系统识别车牌并建档进场{% else %}识别出场车牌，自动配对入场记录并按规则结算{% endif %}{% endblock %}
+
+{% block toolbar %}
+<a class="sp-btn {% if mode == 'in' %}sp-btn-ghost{% else %}sp-btn-primary{% endif %}" href="{% url 'gate_in' %}">入场</a>
+<a class="sp-btn {% if mode == 'out' %}sp-btn-ghost{% else %}sp-btn-primary{% endif %}" href="{% url 'gate_out' %}">出场</a>
+{% endblock %}
+
+{% block content %}
+<div class="gate-grid">
+  <!-- 左侧：摄像头 -->
+  <div class="sp-card">
+    <div class="card-head">
+      <h5>{% if mode == 'in' %}入口摄像头{% else %}出口摄像头{% endif %}</h5>
+      <span class="ms-auto text-muted small">在场 {{ in_park }} / {{ lot.total_spaces }} 辆</span>
+    </div>
+    <div class="card-body">
+      <div class="camera-stage" id="cameraStage">
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <span class="big">◉</span>
+          摄像头未开启<br>
+          <span style="font-size:12px;">点击下方“开启摄像头”，或将车头照片拖入此处</span>
+        </div>
+        <video id="video" autoplay playsinline muted style="display:none;"></video>
+        <canvas id="overlay" class="preview" style="display:none;position:absolute;inset:0;width:100%;height:100%;"></canvas>
+        <img id="snapshot" class="snapshot" style="display:none;" alt="抓拍图">
+        <div class="scan-frame" id="scanFrame" style="display:none;"></div>
+      </div>
+
+      <div class="camera-toolbar">
+        <button class="sp-btn sp-btn-primary" id="btnCamera">开启摄像头</button>
+        <button class="sp-btn sp-btn-ghost" id="btnCapture" disabled>抓拍并识别</button>
+        <label class="sp-btn sp-btn-ghost mb-0" style="cursor:pointer;">
+          选择图片识别
+          <input type="file" id="fileInput" accept="image/*" hidden>
+        </label>
+        <button class="sp-btn sp-btn-ghost" id="btnReset">重置</button>
+      </div>
+
+      {% if recognizer.available %}
+        <div class="sp-hint-bar mt-3"><span>i</span><div>车牌识别引擎已就绪（HyperLPR3 / ONNX，本地权重离线推理）。识别置信度低于 {{ threshold }} 时需人工确认车牌。</div></div>
+      {% else %}
+        <div class="sp-hint-bar warn mt-3">
+          <span>!</span>
+          <div>{{ recognizer.message }}。也可在右侧直接手动输入车牌完成{% if mode == 'in' %}入场{% else %}出场结算{% endif %}，记录会标记为“人工录入”。</div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- 右侧：识别结果与业务操作 -->
+  <div class="d-flex flex-column gap-3">
+    <div class="sp-card">
+      <div class="card-head"><h5>识别结果与确认</h5><span class="ms-auto small text-muted" id="elapsedText">等待抓拍</span></div>
+      <div class="card-body">
+        <div class="plate-result mb-3">
+          <div class="text-center text-muted small">识别车牌</div>
+          <div class="plate-big" id="plateDisplay">— — —</div>
+          <div class="plate-meta">
+            <span>置信度 <b id="confText">—</b></span>
+            <span>车牌框 <b id="boxText">—</b></span>
+          </div>
+          <div class="conf-bar"><span id="confBar" style="width:0%"></span></div>
+        </div>
+
+        <form class="sp-form" id="gateForm" novalidate>
+          <div class="mb-3">
+            <label class="form-label">车牌号（可人工修正）<span class="text-danger">*</span></label>
+            <input type="text" class="form-control text-uppercase" id="plateInput" name="plate" maxlength="8"
+                   placeholder="{% if mode == 'in' %}识别后自动填入，也可手动输入{% else %}请输入或确认识别到的车牌{% endif %}"
+                   autocomplete="off" style="font-size:20px;font-weight:700;letter-spacing:3px;text-align:center;padding:12px;">
+            <div class="error-text" data-error-for="plate_no"></div>
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="manualCheck">
+            <label class="form-check-label" for="manualCheck" style="font-size:12.5px;color:#465666;">
+              人工确认车牌（勾选后记录标记为“人工录入”）
+            </label>
+          </div>
+
+          {% if mode == 'out' %}
+          <div class="mb-3 d-none" id="entryTimeWrap">
+            <label class="form-label">补录入场时间（无入场记录时填写）</label>
+            <input type="datetime-local" class="form-control" id="entryTimeInput">
+            <div class="error-text" data-error-for="entry_time"></div>
+          </div>
+          {% endif %}
+
+          <button type="submit" class="sp-btn sp-btn-primary w-100 justify-content-center" id="submitBtn" style="padding:11px;">
+            {% if mode == 'in' %}确认入场{% else %}确认出场并结算{% endif %}
+          </button>
+        </form>
+
+        <div id="receiptBox" class="mt-3"></div>
+      </div>
+    </div>
+
+    <div class="sp-card">
+      <div class="card-head">
+        <h5>{% if mode == 'in' %}最近进场{% else %}在场车辆{% endif %}</h5>
+        <a class="ms-auto small text-muted" href="{% url 'record_list' %}">全部记录</a>
+      </div>
+      <div class="card-body pt-2">
+        <div class="timeline" id="recentList">
+          {% for item in recent %}
+          <div class="timeline-item">
+            <span class="plate">{{ item.plate_no }}</span>
+            <span class="ms-2">{{ item.entry_time|date:"m-d H:i" }}</span>
+            {% if mode == 'out' %}
+              <span class="text-muted">已停 {{ item.duration_text }}</span>
+            {% else %}
+              <span class="text-muted">{{ item.get_status_display }}</span>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="text-muted small">暂无记录</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.GATE_MODE = "{{ mode }}";
+  window.GATE_THRESHOLD = {{ threshold }};
+  window.GATE_RECOGNIZER = {{ recognizer.available|yesno:"true,false" }};
+</script>
+<script src="{% static 'js/gate.js' %}"></script>
+{% endblock %}

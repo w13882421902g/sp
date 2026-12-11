@@ -1,0 +1,108 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}计费规则 · 智慧停车管理系统{% endblock %}
+{% block page_title %}计费规则{% endblock %}
+{% block page_desc %}免费时长、计费单位、单价与封顶金额入库配置，视图层不写死规则{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="sp-card">
+      <div class="card-head"><h5>规则参数</h5><span class="ms-auto small text-muted">保存后对新的出场结算立即生效</span></div>
+      <div class="card-body">
+        <form class="sp-form" id="billingForm" novalidate>
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">规则名称</label>
+              <input type="text" class="form-control" name="name" value="{{ rule.name }}">
+              <div class="error-text" data-error-for="name"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">免费时长（分钟）</label>
+              <input type="number" class="form-control" name="free_minutes" value="{{ rule.free_minutes }}" min="0">
+              <div class="error-text" data-error-for="free_minutes"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">计费单位（分钟）</label>
+              <input type="number" class="form-control" name="unit_minutes" value="{{ rule.unit_minutes }}" min="1">
+              <div class="error-text" data-error-for="unit_minutes"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">首小时单价（元）</label>
+              <input type="number" step="0.01" class="form-control" name="first_hour_fee" value="{{ rule.first_hour_fee }}" min="0">
+              <div class="error-text" data-error-for="first_hour_fee"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">后续每小时单价（元）</label>
+              <input type="number" step="0.01" class="form-control" name="extra_hour_fee" value="{{ rule.extra_hour_fee }}" min="0">
+              <div class="error-text" data-error-for="extra_hour_fee"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">单日封顶（元）</label>
+              <input type="number" step="0.01" class="form-control" name="daily_cap" value="{{ rule.daily_cap }}" min="0">
+              <div class="error-text" data-error-for="daily_cap"></div>
+            </div>
+            <div class="col-12">
+              <div class="form-check pt-1">
+                <input class="form-check-input" type="checkbox" name="is_active" id="isActive" {% if rule.is_active %}checked{% endif %}>
+                <label class="form-check-label" for="isActive">启用该规则（停用后出场将回退到默认规则）</label>
+              </div>
+              <div class="error-text" data-error-for="is_active"></div>
+            </div>
+          </div>
+          <div class="mt-4">
+            <button type="submit" class="sp-btn sp-btn-primary" id="billingSubmit">保存规则</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sp-card mb-3">
+      <div class="card-head"><h5>计费规则说明</h5></div>
+      <div class="card-body" style="font-size:13px;line-height:2;color:#465666;">
+        <div>· 免费时长：<b>{{ rule.free_minutes }} 分钟</b>，未超过不收费；</div>
+        <div>· 首小时：<b>{{ rule.first_hour_fee }} 元</b>；</div>
+        <div>· 超出首小时后：<b>{{ rule.extra_hour_fee }} 元/小时</b>，按 {{ rule.unit_minutes }} 分钟向上取整；</div>
+        <div>· 单日封顶：<b>{{ rule.daily_cap }} 元</b>；</div>
+        <div>· 跨天按自然日分段分别计算并累加；</div>
+        <div>· 有效期内月卡车辆出场免收停车费。</div>
+      </div>
+    </div>
+
+    <div class="sp-card">
+      <div class="card-head"><h5>计费试算</h5><span class="ms-auto small text-muted">使用当前已保存的规则</span></div>
+      <div class="card-body">
+        <form class="sp-form" id="previewForm">
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">入场时间</label>
+              <input type="datetime-local" class="form-control" name="entry_time">
+            </div>
+            <div class="col-6">
+              <label class="form-label">出场时间</label>
+              <input type="datetime-local" class="form-control" name="exit_time">
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="monthly" id="previewMonthly">
+                <label class="form-check-label" for="previewMonthly">按有效月卡结算</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <button class="sp-btn sp-btn-primary" type="submit">试算</button>
+            </div>
+          </div>
+        </form>
+        <div id="previewResult" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/billing.js' %}"></script>
+{% endblock %}

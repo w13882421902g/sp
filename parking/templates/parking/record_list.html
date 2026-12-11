@@ -1,0 +1,70 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}停车记录 · 智慧停车管理系统{% endblock %}
+{% block page_title %}停车记录台账{% endblock %}
+{% block page_desc %}按车牌、状态与日期区间检索，支持按当前筛选条件导出 Excel{% endblock %}
+
+{% block toolbar %}
+<a class="sp-btn sp-btn-ghost" id="exportBtn" href="{% url 'record_export' %}?{{ request.GET.urlencode }}">导出 Excel</a>
+{% if is_admin %}<button class="sp-btn sp-btn-danger" id="batchVoidBtn">批量作废</button>{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="sp-card">
+  <div class="card-head">
+    <form class="sp-filter" method="get" action="{% url 'record_list' %}" id="recordFilter">
+      <div class="field">
+        <label>车牌 / 车主</label>
+        <input type="text" name="plate" value="{{ params.plate }}" placeholder="如：川A12345" style="width:150px;">
+      </div>
+      <div class="field">
+        <label>状态</label>
+        <select name="status">
+          <option value="">全部状态</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if params.status == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>入场起始日</label>
+        <input type="date" name="start" value="{{ params.start }}">
+      </div>
+      <div class="field">
+        <label>入场截止日</label>
+        <input type="date" name="end" value="{{ params.end }}">
+      </div>
+      <button class="sp-btn sp-btn-primary" type="submit">查询</button>
+      <a class="sp-btn sp-btn-ghost" href="{% url 'record_list' %}">重置</a>
+    </form>
+    <span class="ms-auto text-muted small">共 {{ total }} 条</span>
+  </div>
+
+  <div class="table-responsive">
+    <div id="recordTable">
+      {% include "parking/includes/record_table.html" %}
+    </div>
+  </div>
+  {% include "parking/includes/pagination.html" %}
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal fade sp-modal" id="recordModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">停车记录详情</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="recordDetailBody">
+        <div class="sp-empty">加载中…</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/record.js' %}"></script>
+{% endblock %}

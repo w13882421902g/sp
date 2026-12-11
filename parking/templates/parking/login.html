@@ -1,0 +1,70 @@
+{% load static %}<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 智慧停车管理系统</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="login-page">
+  <section class="login-visual">
+    <div>
+      <div class="login-badge"><span>●</span> 校园 / 园区智慧停车</div>
+      <h1>车牌即凭证<br>进出自动计费</h1>
+      <p>入口摄像头抓拍车头照片，系统自动识别车牌并判定进出场；出场按计费规则结算，形成可追溯的停车记录与异常台账。</p>
+      <div class="features">
+        <div class="feature"><span class="num">01</span><span>HyperLPR3 车牌识别，本地权重离线推理</span></div>
+        <div class="feature"><span class="num">02</span><span>免费时长、分段计费、跨天分算、单日封顶</span></div>
+        <div class="feature"><span class="num">03</span><span>月卡免收、异常处理、台账导出与数据看板</span></div>
+      </div>
+    </div>
+    <div class="login-badge" style="letter-spacing:1px;color:#7fb3ac;">SMART PARKING · 2026</div>
+  </section>
+
+  <section class="login-form-wrap">
+    <div class="login-card">
+      <h2>欢迎回来</h2>
+      <div class="sub">请使用管理员或收费员账号登录系统</div>
+
+      {% if error %}
+        <div class="alert alert-danger py-2 px-3" style="font-size:13px;border-radius:10px;">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" autocomplete="off">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-3">
+          <label class="form-label">用户名</label>
+          <input type="text" name="username" class="form-control" value="{{ username }}" placeholder="请输入用户名" required autofocus>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">密码</label>
+          <input type="password" name="password" class="form-control" placeholder="请输入密码" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">验证码</label>
+          <div class="captcha-box">
+            <input type="text" name="captcha" class="form-control" placeholder="不区分大小写" maxlength="4" required>
+            <img id="captchaImg" src="{% url 'captcha' %}" alt="验证码" title="点击刷新验证码">
+          </div>
+        </div>
+        <button type="submit" class="sp-btn sp-btn-primary w-100 justify-content-center" style="padding:11px;">登 录</button>
+      </form>
+
+      <div class="login-tip">
+        初始账号：管理员 <b>admin / admin123</b>　·　收费员 <b>cashier / cashier123</b><br>
+        首次部署请执行 <b>python manage.py seed_demo</b> 初始化演示数据。
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  document.getElementById("captchaImg").addEventListener("click", function () {
+    this.src = "{% url 'captcha' %}?t=" + Date.now();
+  });
+</script>
+</body>
+</html>

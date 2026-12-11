@@ -1,0 +1,33 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="sp-pagination">
+  {% if page.has_previous %}
+    <a class="pg" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.previous_page_number }}">‹</a>
+  {% else %}
+    <span class="pg disabled">‹</span>
+  {% endif %}
+
+  {% for num in page.paginator.page_range %}
+    {% if num == page.number %}
+      <span class="pg active">{{ num }}</span>
+    {% elif num >= page.number|add:"-2" and num <= page.number|add:"2" %}
+      <a class="pg" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ num }}">{{ num }}</a>
+    {% elif num == 1 or num == page.paginator.num_pages %}
+      <a class="pg" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ num }}">{{ num }}</a>
+    {% elif num == page.number|add:"-3" or num == page.number|add:"3" %}
+      <span class="pg disabled">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if page.has_next %}
+    <a class="pg" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page.next_page_number }}">›</a>
+  {% else %}
+    <span class="pg disabled">›</span>
+  {% endif %}
+
+  <span class="info">第 {{ page.number }} / {{ page.paginator.num_pages }} 页，共 {{ page.paginator.count }} 条</span>
+</div>
+{% else %}
+<div class="sp-pagination">
+  <span class="info">共 {{ page.paginator.count }} 条记录</span>
+</div>
+{% endif %}

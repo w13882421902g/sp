@@ -1,0 +1,163 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}月卡管理 · 智慧停车管理系统{% endblock %}
+{% block page_title %}月卡管理{% endblock %}
+{% block page_desc %}月卡有效期内出场免收停车费；支持 Excel 批量导入与批量延期{% endblock %}
+
+{% block toolbar %}
+{% if current_role == 'admin' %}
+<button class="sp-btn sp-btn-ghost" id="btnImport">导入 Excel</button>
+<button class="sp-btn sp-btn-primary" id="btnCreateCard">新增月卡</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="sp-card">
+  <div class="card-head">
+    <form class="sp-filter" method="get" action="{% url 'card_list' %}">
+      <div class="field">
+        <label>关键字</label>
+        <input type="text" name="q" value="{{ keyword }}" placeholder="车牌 / 车主 / 手机号" style="width:200px;">
+      </div>
+      <div class="field">
+        <label>状态</label>
+        <select name="status">
+          <option value="">全部</option>
+          <option value="有效" {% if status == '有效' %}selected{% endif %}>有效</option>
+          <option value="停用" {% if status == '停用' %}selected{% endif %}>停用</option>
+          <option value="作废" {% if status == '作废' %}selected{% endif %}>作废</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>到期提醒</label>
+        <select name="expiring">
+          <option value="">全部</option>
+          <option value="1" {% if expiring %}selected{% endif %}>30 天内到期（{{ expiring_count }}）</option>
+        </select>
+      </div>
+      <button class="sp-btn sp-btn-primary" type="submit">筛选</button>
+      <a class="sp-btn sp-btn-ghost" href="{% url 'card_list' %}">重置</a>
+    </form>
+    <span class="ms-auto text-muted small">共 {{ total }} 张</span>
+  </div>
+
+  {% if expiring_count %}
+  <div class="px-3 pt-3">
+    <div class="sp-hint-bar warn">
+      <span>!</span>
+      <div>有 <b>{{ expiring_count }}</b> 张月卡将在 30 天内到期，请及时联系车主续费；可勾选后使用“批量延期”。</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="cardTable">
+    {% include "parking/includes/card_table.html" %}
+  </div>
+  <div id="cardPager">
+    {% include "parking/includes/pagination.html" %}
+  </div>
+
+  {% if current_role == 'admin' %}
+  <div class="d-flex align-items-center gap-2 px-3 pb-3">
+    <span class="text-muted small">批量延期：</span>
+    <input type="number" min="1" max="366" value="30" id="extendDays" class="form-control form-control-sm" style="width:90px;border-radius:8px;">
+    <span class="text-muted small">天</span>
+    <button class="sp-btn sp-btn-warn sp-btn-sm" id="btnExtend">应用到选中月卡</button>
+    <span class="text-muted small ms-auto" id="cardSelected">已选 0 张</span>
+  </div>
+  {% endif %}
+</div>
+
+<!-- 月卡表单 -->
+<div class="modal fade sp-modal" id="cardModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form class="sp-form" id="cardForm" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="cardModalTitle">新增月卡</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id" id="cardId">
+          <div class="mb-3">
+            <label class="form-label">关联车辆 <span class="text-danger">*</span></label>
+            <select class="form-select" name="vehicle" id="cardVehicle">
+              <option value="">加载中…</option>
+            </select>
+            <div class="error-text" data-error-for="vehicle"></div>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">生效日期 <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="start_date">
+              <div class="error-text" data-error-for="start_date"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">到期日期 <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" name="end_date">
+              <div class="error-text" data-error-for="end_date"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">金额(元)</label>
+              <input type="number" step="0.01" min="0" class="form-control" name="amount" value="0">
+              <div class="error-text" data-error-for="amount"></div>
+            </div>
+            <div class="col-6">
+              <label class="form-label">状态</label>
+              <select class="form-select" name="status">
+                <option value="有效">有效</option>
+                <option value="停用">停用</option>
+                <option value="作废">作废</option>
+              </select>
+              <div class="error-text" data-error-for="status"></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">备注</label>
+              <input type="text" class="form-control" name="remark" placeholder="选填">
+              <div class="error-text" data-error-for="remark"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="sp-btn sp-btn-primary" id="cardSubmit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 导入 Excel -->
+<div class="modal fade sp-modal" id="importModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">批量导入月卡</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="sp-hint-bar mb-3">
+          <span>i</span>
+          <div>请使用模板文件填写：首行表头为“车牌号 / 生效日期 / 到期日期 / 金额 / 备注”。车辆需已有档案；该车牌若已存在有效期重叠的月卡将自动跳过。</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center mb-3">
+          <a class="sp-btn sp-btn-ghost sp-btn-sm" href="{% url 'card_template' %}">下载导入模板</a>
+        </div>
+        <form id="importForm" class="sp-form">
+          <input type="file" name="file" class="form-control" accept=".xlsx">
+        </form>
+        <div id="importResult" class="mt-3"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">关闭</button>
+        <button type="button" class="sp-btn sp-btn-primary" id="importSubmit">开始导入</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/card.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "parking/base.html" %}
+{% load static %}
+
+{% block title %}车辆档案 · 智慧停车管理系统{% endblock %}
+{% block page_title %}车辆档案{% endblock %}
+{% block page_desc %}维护车牌、车主、车型与车辆照片，月卡状态实时标记{% endblock %}
+
+{% block toolbar %}
+<button class="sp-btn sp-btn-primary" id="btnCreate">新增车辆</button>
+{% endblock %}
+
+{% block content %}
+<div class="sp-card">
+  <div class="card-head">
+    <form class="sp-filter" id="searchForm" method="get" action="{% url 'vehicle_list' %}">
+      <div class="field">
+        <label>关键字</label>
+        <input type="text" name="q" value="{{ keyword }}" placeholder="车牌 / 车主 / 手机号" style="width:230px;">
+      </div>
+      <button class="sp-btn sp-btn-primary" type="submit">搜索</button>
+      <a class="sp-btn sp-btn-ghost" href="{% url 'vehicle_list' %}">重置</a>
+    </form>
+    <span class="ms-auto text-muted small">共 {{ total }} 辆</span>
+  </div>
+
+  <div id="vehicleTable">
+    {% include "parking/includes/vehicle_table.html" %}
+  </div>
+  <div id="vehiclePager">
+    {% include "parking/includes/pagination.html" %}
+  </div>
+</div>
+
+<!-- 新增 / 编辑 弹窗 -->
+<div class="modal fade sp-modal" id="vehicleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form class="sp-form" id="vehicleForm" enctype="multipart/form-data" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="vehicleModalTitle">新增车辆</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id" id="vehicleId">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">车牌号 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control text-uppercase" name="plate_no" id="plateNo" maxlength="8" placeholder="如：川A12345" autocomplete="off">
+              <div class="form-text" id="plateHint" style="font-size:11.5px;">支持普通 7 位与新能源 8 位车牌</div>
+              <div class="error-text" data-error-for="plate_no"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">车主姓名 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="owner_name" placeholder="车主姓名">
+              <div class="error-text" data-error-for="owner_name"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">手机号 <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" name="phone" maxlength="11" placeholder="11 位手机号">
+              <div class="error-text" data-error-for="phone"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">车型</label>
+              <select class="form-select" name="vehicle_type">
+                <option value="小型车">小型车</option>
+                <option value="中型车">中型车</option>
+                <option value="大型车">大型车</option>
+                <option value="新能源车">新能源车</option>
+                <option value="摩托车">摩托车</option>
+              </select>
+              <div class="error-text" data-error-for="vehicle_type"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">车身颜色</label>
+              <input type="text" class="form-control" name="color" placeholder="选填，如：白色">
+              <div class="error-text" data-error-for="color"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">状态</label>
+              <select class="form-select" name="status">
+                <option value="正常">正常</option>
+                <option value="停用">停用</option>
+              </select>
+              <div class="error-text" data-error-for="status"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">车辆照片</label>
+              <input type="file" class="form-control" name="photo" accept="image/*">
+              <div class="form-text" id="photoCurrent" style="font-size:11.5px;"></div>
+              <div class="error-text" data-error-for="photo"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">备注</label>
+              <input type="text" class="form-control" name="remark" placeholder="选填">
+              <div class="error-text" data-error-for="remark"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="sp-btn sp-btn-ghost" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="sp-btn sp-btn-primary" id="vehicleSubmit">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/vehicle.js' %}"></script>
+{% endblock %}

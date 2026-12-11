@@ -1,0 +1,15 @@
+{% extends "parking/base.html" %}
+
+{% block title %}无权访问 · 智慧停车管理系统{% endblock %}
+{% block page_title %}无权访问{% endblock %}
+
+{% block content %}
+<div class="sp-card">
+  <div class="sp-empty" style="padding:70px 0;">
+    <span class="icon">⛔</span>
+    <div style="font-size:16px;font-weight:600;color:#16232e;margin-bottom:6px;">当前角色无权访问该页面</div>
+    <div class="mb-3">该功能仅限管理员使用，如需权限请联系系统管理员。</div>
+    <a class="sp-btn sp-btn-primary" href="{% url 'home' %}">返回工作台</a>
+  </div>
+</div>
+{% endblock %}
